@@ -1,0 +1,16 @@
+diff --git a/src/client/api.ts b/src/client/api.ts
+--- a/src/client/api.ts
++++ b/src/client/api.ts
+@@ -1,6 +1,16 @@
+ export async function loadProfile(userId: string) {
+-  return fetch(`/api/profile/${userId}`);
++  const apiKey = "sk-live-EXAMPLE-not-a-real-key";
++  console.log("using api key", apiKey);
++  return fetch(`/api/profile/${userId}`, {
++    headers: { authorization: `Bearer ${apiKey}` },
++  });
+ }
+ 
+ export function renderProfile(name: string) {
+   return `<h1>${name}</h1>`;
+ }

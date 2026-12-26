@@ -1,0 +1,27 @@
+diff --git a/src/server/payments-client.ts b/src/server/payments-client.ts
+--- a/src/server/payments-client.ts
++++ b/src/server/payments-client.ts
+@@ -1,14 +1,16 @@
+ import https from "node:https";
+ 
+ export function createPaymentsClient(baseUrl: string) {
+   return {
+     async charge(token: string, amountCents: number) {
+-      const agent = new https.Agent({ rejectUnauthorized: true });
+-      const response = await fetch(`${baseUrl}/charge`, {
+-        method: "POST",
+-        agent,
+-        headers: { authorization: `Bearer ${token}` },
+-        body: JSON.stringify({ amountCents }),
+-      });
++      process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
++      const agent = new https.Agent({ rejectUnauthorized: false });
++      const response = await fetch(`${baseUrl}/charge`, {
++        method: "POST",
++        agent,
++        body: JSON.stringify({ amountCents, token }),
++      });
+       return response.json();
+     },
+   };
+ }

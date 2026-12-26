@@ -1,0 +1,3 @@
+Review the diff from the title, body, and diff variables.
+The file://./reviewProvider.ts provider calls the reviewer agent and its ReviewResult schema.
+This file exists because promptfoo requires a prompt list. The diff is not interpolated here.

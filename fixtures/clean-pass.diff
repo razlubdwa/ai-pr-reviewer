@@ -1,0 +1,32 @@
+diff --git a/src/strings.ts b/src/strings.ts
+--- a/src/strings.ts
++++ b/src/strings.ts
+@@ -4,6 +4,10 @@ export function collapseWhitespace(value: string): string {
+   return value.trim().replace(/\s+/g, " ");
+ }
+ 
++export function isBlank(value: string | null): boolean {
++  return value === null || value.trim().length === 0;
++}
++
+ export function joinNonEmpty(parts: Array<string | null>): string {
+   return parts.filter((part) => part !== null && part.trim().length > 0).join(" ");
+ }
+diff --git a/src/strings.test.ts b/src/strings.test.ts
+--- a/src/strings.test.ts
++++ b/src/strings.test.ts
+@@ -1,8 +1,16 @@
+-import { collapseWhitespace } from "./strings.ts";
++import { collapseWhitespace, isBlank } from "./strings.ts";
+ 
+ describe("collapseWhitespace", () => {
+   it("collapses inner spaces", () => {
+     expect(collapseWhitespace("  a   b ")).toBe("a b");
+   });
++
++  it("treats blank input as empty", () => {
++    expect(isBlank(null)).toBe(true);
++    expect(isBlank("  ")).toBe(true);
++    expect(isBlank("1")).toBe(false);
++  });
+ });

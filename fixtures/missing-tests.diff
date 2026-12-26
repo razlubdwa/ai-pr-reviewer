@@ -1,0 +1,30 @@
+diff --git a/src/billing/prorate.ts b/src/billing/prorate.ts
+--- a/src/billing/prorate.ts
++++ b/src/billing/prorate.ts
+@@ -8,3 +8,16 @@ export function monthlyAmount(cents: number): number {
+   return cents;
+ }
+ 
++export function prorateRefund(cents: number, usedDays: number, daysInPeriod: number): number {
++  if (daysInPeriod <= 0) return 0;
++  const unused = daysInPeriod - usedDays;
++  return Math.round((cents * unused) / daysInPeriod);
++}
++
++export function applyLateFee(cents: number, daysLate: number): number {
++  if (daysLate <= 0) return cents;
++  return cents + daysLate * 250;
++}
+diff --git a/src/billing/prorate.test.ts b/src/billing/prorate.test.ts
+--- a/src/billing/prorate.test.ts
++++ b/src/billing/prorate.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, expect, it } from "vitest";
+-import { monthlyAmount } from "./prorate.ts";
++import { monthlyAmount } from "./prorate.ts";
+ 
+ describe("monthlyAmount", () => {
+   it("returns the monthly charge", () => {
+     expect(monthlyAmount(1200)).toBe(1200);
+   });
+ });

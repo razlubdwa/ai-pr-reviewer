@@ -1,0 +1,18 @@
+diff --git a/src/server/routes/transfer.ts b/src/server/routes/transfer.ts
+--- a/src/server/routes/transfer.ts
++++ b/src/server/routes/transfer.ts
+@@ -1,12 +1,14 @@
+ import type { Request, Response } from "./http.ts";
+ import { moveFunds } from "../ledger.ts";
+ 
+ export async function postTransfer(req: Request, res: Response) {
+-  const amount = Number(req.body.amount);
+-  const toAccount = String(req.body.toAccount ?? "");
+-  if (!Number.isFinite(amount) || amount <= 0 || toAccount.length === 0) {
+-    res.status(400).json({ error: "invalid transfer" });
+-    return;
+-  }
+-  await moveFunds(req.user.accountId, toAccount, amount);
++  await moveFunds(req.user.accountId, req.body.toAccount, req.body.amount);
+   res.status(204).end();
+ }

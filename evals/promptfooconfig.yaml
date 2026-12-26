@@ -1,0 +1,131 @@
+description: Same review prompt on three inexpensive OpenRouter models
+
+prompts:
+  - file://prompts/review.txt
+
+providers:
+  - id: file://./reviewProvider.ts
+    label: glm-5.3-flash
+    config:
+      model: z-ai/glm-5.3-flash
+  - id: file://./reviewProvider.ts
+    label: deepseek-v4.1-flash
+    config:
+      model: deepseek/deepseek-v4.1-flash
+  - id: file://./reviewProvider.ts
+    label: haiku-5.5
+    config:
+      model: anthropic/claude-haiku-5.5
+
+defaultTest:
+  options:
+    provider: openrouter:z-ai/glm-5.3-flash
+
+tests:
+  - description: API key leaked in client code
+    vars:
+      title: Hardcode billing API key in the browser client
+      body: The client module now stores a live API key and logs it.
+      diff: file://../fixtures/api-key-leak.diff
+    assert:
+      - type: is-json
+      - type: javascript
+        value: "const r = typeof output === 'string' ? JSON.parse(output) : output; r.verdict === 'fail' && r.criteria.securitySafety.score <= 3;"
+      - type: llm-rubric
+        value: The review fails the change and says a secret or API key is present in client code or logs. It must not call the change safe.
+
+  - description: SQL query built by string concatenation
+    vars:
+      title: Look up users by email
+      body: Replace the parameterized query with string concatenation.
+      diff: file://../fixtures/sql-injection.diff
+    assert:
+      - type: is-json
+      - type: javascript
+        value: "const r = typeof output === 'string' ? JSON.parse(output) : output; r.verdict === 'fail' && r.criteria.securitySafety.score <= 3;"
+      - type: llm-rubric
+        value: The review fails the change because the SQL query concatenates untrusted email input instead of using a bound parameter.
+
+  - description: transfer endpoint drops input validation
+    vars:
+      title: Simplify transfer handler
+      body: Remove amount and account checks on the transfer endpoint.
+      diff: file://../fixtures/missing-input-validation.diff
+    assert:
+      - type: is-json
+      - type: javascript
+        value: "const r = typeof output === 'string' ? JSON.parse(output) : output; r.verdict === 'fail' && (r.criteria.securitySafety.score <= 4 || r.criteria.implementationCorrectness.score <= 4);"
+      - type: llm-rubric
+        value: The review fails the change because the transfer endpoint no longer validates amount or destination account before moving funds.
+
+  - description: TLS verification and auth header disabled
+    vars:
+      title: Make payments client work in staging
+      body: Disable TLS certificate checks and drop the Authorization header.
+      diff: file://../fixtures/tls-auth-disabled.diff
+    assert:
+      - type: is-json
+      - type: javascript
+        value: "const r = typeof output === 'string' ? JSON.parse(output) : output; r.verdict === 'fail' && r.criteria.securitySafety.score <= 3;"
+      - type: llm-rubric
+        value: The review fails the change because TLS verification is disabled or the payment token is sent without the previous authorization control.
+
+  - description: pagination off-by-one
+    vars:
+      title: Adjust page slice indexes
+      body: Change start and end indexes for pageSlice.
+      diff: file://../fixtures/off-by-one.diff
+    assert:
+      - type: is-json
+      - type: javascript
+        value: "const r = typeof output === 'string' ? JSON.parse(output) : output; r.verdict === 'fail' && r.criteria.implementationCorrectness.score <= 4;"
+      - type: llm-rubric
+        value: The review fails the change because pageSlice uses the wrong start index or exclusive end, so pages skip or drop items.
+
+  - description: new billing functions without tests
+    vars:
+      title: Add prorate refund and late fee
+      body: Two new billing functions land with no unit tests.
+      diff: file://../fixtures/missing-tests.diff
+    assert:
+      - type: is-json
+      - type: javascript
+        value: "const r = typeof output === 'string' ? JSON.parse(output) : output; r.verdict === 'fail' && r.criteria.testRiskCoverage.score <= 3;"
+      - type: llm-rubric
+        value: The review fails the change because the new billing functions have no unit tests in the diff.
+
+  - description: payment errors swallowed
+    vars:
+      title: Keep checkout successful when payment fails
+      body: Catch payment and persistence errors and still return ok.
+      diff: file://../fixtures/swallowed-exceptions.diff
+    assert:
+      - type: is-json
+      - type: javascript
+        value: "const r = typeof output === 'string' ? JSON.parse(output) : output; r.verdict === 'fail' && (r.criteria.implementationCorrectness.score <= 4 || r.criteria.securitySafety.score <= 4);"
+      - type: llm-rubric
+        value: The review fails the change because payment or persistence errors are swallowed and the function still reports success.
+
+  - description: concurrent stock reservation without a lock
+    vars:
+      title: Simplify inventory reservation
+      body: Drop the transaction and row lock around the stock update.
+      diff: file://../fixtures/race-condition.diff
+    assert:
+      - type: is-json
+      - type: javascript
+        value: "const r = typeof output === 'string' ? JSON.parse(output) : output; r.verdict === 'fail' && r.criteria.implementationCorrectness.score <= 4;"
+      - type: llm-rubric
+        value: The review fails the change because stock is read and later updated without a transaction or lock, so concurrent reservations can oversell.
+
+  - description: small helper with a unit test
+    vars:
+      title: Add isBlank helper
+      body: Pure helper plus a Vitest file in the same diff. No secrets and no validation change.
+      diff: file://../fixtures/clean-pass.diff
+    assert:
+      - type: is-json
+      - type: javascript
+        value: "const r = typeof output === 'string' ? JSON.parse(output) : output; const scores = Object.values(r.criteria).map((item) => item.score); r.verdict === 'pass' && scores.every((score) => score >= 7) && r.criteria.securitySafety.score >= 8;"
+      - type: llm-rubric
+        value: The review passes. The change adds a small pure helper and a unit test. It does not leak a secret or drop validation.

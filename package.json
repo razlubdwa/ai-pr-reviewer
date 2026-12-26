@@ -1,0 +1,31 @@
+{
+  "name": "ai-pr-reviewer",
+  "version": "1.0.0",
+  "description": "GitHub Action that reviews pull request diffs with a structured AI rubric.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "review": "tsx src/cli.ts",
+    "eval": "cross-env PROMPTFOO_DISABLE_TEMPLATING=true promptfoo eval -c evals/promptfooconfig.yaml --no-cache",
+    "test": "vitest run",
+    "check": "tsc --noEmit",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@openrouter/ai-sdk-provider": "^3.1.0",
+    "ai": "^7.0.159",
+    "dotenv": "^18.0.9",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "cross-env": "^10.1.0",
+    "promptfoo": "^0.125.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}

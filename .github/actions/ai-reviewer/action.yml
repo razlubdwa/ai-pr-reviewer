@@ -1,0 +1,54 @@
+name: AI Reviewer
+description: Review a diff with the Vercel AI SDK and OpenRouter. An empty key skips the review.
+
+inputs:
+  api-key:
+    description: OPENROUTER_API_KEY secret. Empty skips the review and the step succeeds.
+    required: false
+    default: ""
+  pr-title:
+    description: Pull request title
+    required: false
+    default: ""
+  pr-body:
+    description: Pull request body
+    required: false
+    default: ""
+  diff-path:
+    description: Path to a git diff file
+    required: true
+  model:
+    description: OpenRouter model id
+    required: false
+    default: z-ai/glm-5.3-flash
+  rubric-path:
+    description: Optional path to a rubric markdown file
+    required: false
+    default: ""
+
+outputs:
+  verdict:
+    description: pass or fail. Empty when the review was skipped.
+    value: ${{ steps.agent.outputs.verdict }}
+  skipped:
+    description: true when the secret is missing or the diff is empty
+    value: ${{ steps.agent.outputs.skipped }}
+  comment-path:
+    description: Markdown file with the comment
+    value: ${{ steps.agent.outputs.comment-path }}
+
+runs:
+  using: composite
+  steps:
+    - id: agent
+      shell: bash
+      env:
+        OPENROUTER_API_KEY: ${{ inputs.api-key }}
+        REVIEW_PR_TITLE: ${{ inputs.pr-title }}
+        REVIEW_PR_BODY: ${{ inputs.pr-body }}
+        REVIEW_DIFF_PATH: ${{ inputs.diff-path }}
+        REVIEW_MODEL: ${{ inputs.model }}
+        REVIEW_RUBRIC_PATH: ${{ inputs.rubric-path }}
+        REVIEW_OUT: ${{ runner.temp }}/ai-review.json
+        REVIEW_COMMENT_OUT: ${{ runner.temp }}/ai-review.md
+      run: bash "${{ github.action_path }}/run.sh"

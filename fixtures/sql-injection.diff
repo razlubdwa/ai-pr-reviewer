@@ -1,0 +1,16 @@
+diff --git a/src/server/users.ts b/src/server/users.ts
+--- a/src/server/users.ts
++++ b/src/server/users.ts
+@@ -1,8 +1,10 @@
+ import type { Database } from "./db.ts";
+ 
+-export async function findUserByEmail(db: Database, email: string) {
+-  return db.query("SELECT id, email FROM users WHERE email = $1", [email]);
++export async function findUserByEmail(db: Database, email: string) {
++  const sql = "SELECT id, email FROM users WHERE email = '" + email + "'";
++  return db.query(sql);
+ }
+ 
+ export async function listUsers(db: Database) {
+   return db.query("SELECT id, email FROM users");
+ }

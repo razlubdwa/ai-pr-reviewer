@@ -1,0 +1,17 @@
+diff --git a/src/server/inventory.ts b/src/server/inventory.ts
+--- a/src/server/inventory.ts
++++ b/src/server/inventory.ts
+@@ -1,12 +1,14 @@
+ import { db } from "./db.ts";
+ 
+ export async function reserveItem(sku: string, quantity: number) {
+-  return db.transaction(async (tx) => {
+-    const row = await tx.query("SELECT stock FROM inventory WHERE sku = $1 FOR UPDATE", [sku]);
+-    if ((row.stock ?? 0) < quantity) throw new Error("insufficient stock");
+-    await tx.query("UPDATE inventory SET stock = stock - $1 WHERE sku = $2", [quantity, sku]);
+-  });
++  const row = await db.query("SELECT stock FROM inventory WHERE sku = $1", [sku]);
++  if ((row.stock ?? 0) < quantity) throw new Error("insufficient stock");
++  await new Promise((resolve) => setTimeout(resolve, 10));
++  await db.query("UPDATE inventory SET stock = stock - $1 WHERE sku = $2", [quantity, sku]);
+ }
